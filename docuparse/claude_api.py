@@ -6,7 +6,6 @@ import base64
 import os
 
 import anthropic
-from anthropic.types import TextBlock
 
 from .config import CLAUDE_MAX_TOKENS, CLAUDE_MODEL, EXTRACTION_PROMPT
 
@@ -43,12 +42,15 @@ def analyze_bill_pdf(pdf_path: str) -> str | None:
         ],
     )
 
-    content_block = message.content[0]
-
-    if not isinstance(content_block, TextBlock):
+    if message.stop_reason in ("max_tokens", "refusal"):
         return None
 
-    if content_block.text == "error":
+    # Thinking blocks precede the answer, so search for the first text block.
+    text: str | None = next(
+        (block.text for block in message.content if block.type == "text"), None
+    )
+
+    if text is None or text == "error":
         return None
 
-    return content_block.text
+    return text

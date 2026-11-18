@@ -18,8 +18,8 @@ EXPORT_JSON_PATH: Final[Path] = Path().home() / "Downloads"
 # CLAUDE API CONFIGURATION
 # ==============================================================================
 
-CLAUDE_MODEL: Final[str] = "claude-opus-4-6"
-CLAUDE_MAX_TOKENS: Final[int] = 2048
+CLAUDE_MODEL: Final[str] = "claude-opus-5-5"
+CLAUDE_MAX_TOKENS: Final[int] = 16000
 
 # ==============================================================================
 # PAPERLESS-NGX API CONFIGURATION
