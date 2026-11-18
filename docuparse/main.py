@@ -55,6 +55,10 @@ def upload_bills_to_paperless(
 
     Return (success, failed) counts or None if skipped.
     """
+    if not valid_bills:
+        print("\n⚠ No valid bills. Skipping upload.")
+        return None
+
     if not PAPERLESS_UPLOAD_ENABLE or not (PAPERLESS_TOKEN and PAPERLESS_URL):
         print("\n⚠ Paperless not configured. Skipping upload.")
         return None
