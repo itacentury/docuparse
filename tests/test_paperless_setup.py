@@ -138,3 +138,23 @@ def test_env_strips_values(
     else:
         monkeypatch.setenv("DOCUPARSE_TEST_VAR", raw)
     assert config._env("DOCUPARSE_TEST_VAR") == expected
+
+
+@pytest.mark.parametrize(
+    ("raw", "enabled", "warns"),
+    [
+        ("", True, False),
+        ("1", True, False),
+        (" Yes ", True, False),
+        ("False", False, False),
+        ("OFF", False, False),
+        ("0", False, False),
+        ("disabled", True, True),
+        ("none", True, True),
+    ],
+)
+def test_parse_upload_enable(
+    capsys: pytest.CaptureFixture[str], raw: str, enabled: bool, warns: bool
+) -> None:
+    assert config._parse_upload_enable(raw) is enabled
+    assert ("Unknown PAPERLESS_UPLOAD_ENABLE" in capsys.readouterr().out) is warns

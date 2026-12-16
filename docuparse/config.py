@@ -19,6 +19,18 @@ def _env(name: str) -> str | None:
     return value or None
 
 
+_FALSE_VALUES: Final[frozenset[str]] = frozenset({"0", "false", "no", "off"})
+_TRUE_VALUES: Final[frozenset[str]] = frozenset({"", "1", "true", "yes", "on"})
+
+
+def _parse_upload_enable(raw: str) -> bool:
+    """Parse PAPERLESS_UPLOAD_ENABLE; unknown values warn and count as enabled."""
+    value: str = raw.strip().lower()
+    if value not in _FALSE_VALUES | _TRUE_VALUES:
+        print(f"⚠ Unknown PAPERLESS_UPLOAD_ENABLE={raw!r}, treating as enabled.")
+    return value not in _FALSE_VALUES
+
+
 # ==============================================================================
 # MISC CONFIGURATION
 # ==============================================================================
@@ -37,9 +49,9 @@ CLAUDE_MAX_TOKENS: Final[int] = 16000
 # ==============================================================================
 
 # Set PAPERLESS_UPLOAD_ENABLE=0 (in .env or the environment) to disable the upload.
-PAPERLESS_UPLOAD_ENABLE: Final[bool] = os.environ.get(
-    "PAPERLESS_UPLOAD_ENABLE", "1"
-).strip().lower() not in {"0", "false", "no", "off"}
+PAPERLESS_UPLOAD_ENABLE: Final[bool] = _parse_upload_enable(
+    os.environ.get("PAPERLESS_UPLOAD_ENABLE", "1")
+)
 PAPERLESS_URL: Final[str | None] = _env("PAPERLESS_URL")
 PAPERLESS_TOKEN: Final[str | None] = _env("PAPERLESS_API_TOKEN")
 PAPERLESS_TOTAL_ID: Final[int] = 1
