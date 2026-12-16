@@ -38,7 +38,7 @@ def check_paperless_connection(
     except requests.ConnectionError:
         return "server not reachable"
     except requests.RequestException as e:
-        return str(e)
+        return str(e) or type(e).__name__
 
     if response.status_code == 401:
         return "API token rejected"

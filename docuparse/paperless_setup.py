@@ -124,7 +124,11 @@ def print_paperless_setup_instructions(missing: list[str]) -> None:
 
 def print_paperless_connection_failure(reason: str) -> None:
     """Print why the connection check failed and what to check."""
-    print(f"⚠ Paperless-ngx at {config.PAPERLESS_URL} cannot be used: {reason}.")
+    # Reasons from exception texts may already end in punctuation.
+    reason = reason.strip()
+    if not reason.endswith((".", "!", "?")):
+        reason += "."
+    print(f"⚠ Paperless-ngx at {config.PAPERLESS_URL} cannot be used: {reason}")
     print("  Bills will NOT be uploaded.")
     print("  Check PAPERLESS_URL and PAPERLESS_API_TOKEN, or set")
     print("  PAPERLESS_UPLOAD_ENABLE=0 to disable the upload.\n")

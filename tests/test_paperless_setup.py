@@ -190,3 +190,13 @@ def test_warn_if_unknown_upload_enable(
     monkeypatch.setattr(config, "PAPERLESS_UPLOAD_ENABLE_RAW", raw)
     paperless_setup.warn_if_unknown_upload_enable()
     assert ("Unknown PAPERLESS_UPLOAD_ENABLE" in capsys.readouterr().out) is warns
+
+
+@pytest.mark.parametrize("reason", ["no route", "no route.", "  no route. "])
+def test_connection_failure_punctuation(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], reason: str
+) -> None:
+    monkeypatch.setattr(config, "PAPERLESS_URL", "https://p.example")
+    paperless_setup.print_paperless_connection_failure(reason)
+    first_line = capsys.readouterr().out.splitlines()[0]
+    assert first_line.endswith(": no route.")

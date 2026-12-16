@@ -63,6 +63,7 @@ def test_check_paperless_connection_status(
         (requests.exceptions.ProxyError(), "proxy connection failed"),
         (requests.ConnectionError(), "server not reachable"),
         (requests.TooManyRedirects("too many redirects"), "too many redirects"),
+        (requests.TooManyRedirects(), "TooManyRedirects"),
     ],
 )
 def test_check_paperless_connection_errors(
