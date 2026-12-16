@@ -1,0 +1,89 @@
+"""Tests for the Paperless startup configuration check."""
+
+import builtins
+
+import pytest
+
+from docuparse import config, paperless_setup
+
+
+@pytest.mark.parametrize(
+    ("url", "token", "expected"),
+    [
+        ("https://paperless.example", "token", []),
+        (None, "token", ["PAPERLESS_URL"]),
+        ("https://paperless.example", None, ["PAPERLESS_API_TOKEN"]),
+        (None, None, ["PAPERLESS_URL", "PAPERLESS_API_TOKEN"]),
+        ("", "", ["PAPERLESS_URL", "PAPERLESS_API_TOKEN"]),
+    ],
+)
+def test_get_missing_paperless_vars(
+    monkeypatch: pytest.MonkeyPatch,
+    url: str | None,
+    token: str | None,
+    expected: list[str],
+) -> None:
+    monkeypatch.setattr(config, "PAPERLESS_URL", url)
+    monkeypatch.setattr(config, "PAPERLESS_TOKEN", token)
+    assert paperless_setup.get_missing_paperless_vars() == expected
+
+
+@pytest.mark.parametrize(
+    ("answer", "expected"),
+    [
+        ("y", True),
+        ("Yes", True),
+        ("j", True),
+        (" ja ", True),
+        ("n", False),
+        ("", False),
+        ("maybe", False),
+    ],
+)
+def test_confirm_continue_answers(
+    monkeypatch: pytest.MonkeyPatch, answer: str, expected: bool
+) -> None:
+    monkeypatch.setattr(builtins, "input", lambda _prompt: answer)
+    assert paperless_setup.confirm_continue_without_paperless() is expected
+
+
+@pytest.mark.parametrize("exc", [EOFError, KeyboardInterrupt])
+def test_confirm_continue_aborts_on_interrupt(
+    monkeypatch: pytest.MonkeyPatch, exc: type[BaseException]
+) -> None:
+    def raise_exc(_prompt: str) -> str:
+        raise exc
+
+    monkeypatch.setattr(builtins, "input", raise_exc)
+    assert paperless_setup.confirm_continue_without_paperless() is False
+
+
+@pytest.mark.parametrize(
+    ("system", "expected_snippet"),
+    [
+        ("Windows", '[Environment]::SetEnvironmentVariable("PAPERLESS_URL"'),
+        ("Linux", "source ~/.bashrc"),
+        ("Darwin", "source ~/.zshrc"),
+    ],
+)
+def test_instructions_are_os_specific(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    system: str,
+    expected_snippet: str,
+) -> None:
+    monkeypatch.setattr(paperless_setup.platform, "system", lambda: system)
+    paperless_setup.print_paperless_setup_instructions(["PAPERLESS_URL"])
+    out = capsys.readouterr().out
+    assert expected_snippet in out
+    assert "PAPERLESS_URL=" in out  # .env option is always shown
+
+
+def test_instructions_only_list_missing_vars(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(paperless_setup.platform, "system", lambda: "Linux")
+    paperless_setup.print_paperless_setup_instructions(["PAPERLESS_API_TOKEN"])
+    out = capsys.readouterr().out
+    assert "PAPERLESS_API_TOKEN" in out
+    assert "PAPERLESS_URL" not in out
