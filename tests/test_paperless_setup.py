@@ -15,6 +15,14 @@ from docuparse import config, paperless_setup
         ("https://paperless.example", None, ["PAPERLESS_API_TOKEN"]),
         (None, None, ["PAPERLESS_URL", "PAPERLESS_API_TOKEN"]),
         ("", "", ["PAPERLESS_URL", "PAPERLESS_API_TOKEN"]),
+        ("  ", "  ", ["PAPERLESS_URL", "PAPERLESS_API_TOKEN"]),
+        ("http://paperless.local", "token", []),
+        ("paperless.local", "token", ["PAPERLESS_URL"]),
+        (
+            "https://your-paperless-instance.com",
+            "your-paperless-token",
+            ["PAPERLESS_URL", "PAPERLESS_API_TOKEN"],
+        ),
     ],
 )
 def test_get_missing_paperless_vars(
@@ -89,3 +97,17 @@ def test_instructions_only_list_missing_vars(
     out = capsys.readouterr().out
     assert "PAPERLESS_API_TOKEN" in out
     assert "PAPERLESS_URL" not in out
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [(None, None), ("", None), ("   ", None), ("  value \n", "value")],
+)
+def test_env_strips_values(
+    monkeypatch: pytest.MonkeyPatch, raw: str | None, expected: str | None
+) -> None:
+    if raw is None:
+        monkeypatch.delenv("DOCUPARSE_TEST_VAR", raising=False)
+    else:
+        monkeypatch.setenv("DOCUPARSE_TEST_VAR", raw)
+    assert config._env("DOCUPARSE_TEST_VAR") == expected

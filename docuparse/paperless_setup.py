@@ -13,12 +13,24 @@ _PLACEHOLDERS: dict[str, str] = {
 }
 
 
+def _is_invalid(var: str, value: str | None) -> bool:
+    """Return True if a Paperless variable is unset, blank or still a placeholder."""
+    if value is None or not value.strip():
+        return True
+    value = value.strip()
+    if value == _PLACEHOLDERS[var]:
+        return True
+    if var == URL_VAR and not value.lower().startswith(("http://", "https://")):
+        return True
+    return False
+
+
 def get_missing_paperless_vars() -> list[str]:
-    """Return the names of required Paperless environment variables that are unset."""
+    """Return the names of Paperless environment variables that are unset or invalid."""
     missing: list[str] = []
-    if not config.PAPERLESS_URL:
+    if _is_invalid(URL_VAR, config.PAPERLESS_URL):
         missing.append(URL_VAR)
-    if not config.PAPERLESS_TOKEN:
+    if _is_invalid(TOKEN_VAR, config.PAPERLESS_TOKEN):
         missing.append(TOKEN_VAR)
     return missing
 
@@ -51,7 +63,7 @@ def _os_specific_instructions(missing: list[str]) -> list[str]:
 def print_paperless_setup_instructions(missing: list[str]) -> None:
     """Print a warning listing missing variables and how to set them."""
     print("⚠ Paperless-ngx is not configured. Bills will NOT be uploaded.")
-    print(f"  Missing: {', '.join(missing)}\n")
+    print(f"  Missing or invalid: {', '.join(missing)}\n")
     print("  Option A: Create a .env file in the directory you run docuparse from")
     print("  (or a parent directory) containing:")
     for var in missing:

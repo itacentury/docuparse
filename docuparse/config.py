@@ -12,6 +12,13 @@ from dotenv import find_dotenv, load_dotenv
 load_dotenv(find_dotenv(usecwd=True))
 load_dotenv()
 
+
+def _env(name: str) -> str | None:
+    """Return a stripped environment variable, or None if unset or blank."""
+    value: str = os.environ.get(name, "").strip()
+    return value or None
+
+
 # ==============================================================================
 # MISC CONFIGURATION
 # ==============================================================================
@@ -33,8 +40,8 @@ CLAUDE_MAX_TOKENS: Final[int] = 16000
 PAPERLESS_UPLOAD_ENABLE: Final[bool] = os.environ.get(
     "PAPERLESS_UPLOAD_ENABLE", "1"
 ).strip().lower() not in {"0", "false", "no", "off"}
-PAPERLESS_URL: Final[str | None] = os.environ.get("PAPERLESS_URL")
-PAPERLESS_TOKEN: Final[str | None] = os.environ.get("PAPERLESS_API_TOKEN")
+PAPERLESS_URL: Final[str | None] = _env("PAPERLESS_URL")
+PAPERLESS_TOKEN: Final[str | None] = _env("PAPERLESS_API_TOKEN")
 PAPERLESS_TOTAL_ID: Final[int] = 1
 
 # ==============================================================================
