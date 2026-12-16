@@ -214,7 +214,13 @@ def _paperless_startup_check() -> tuple[bool, tuple[str, str] | None]:
         return _ask_continue_without_paperless()
 
     print("🔌 Checking Paperless-ngx connection...", end="", flush=True)
-    reason: str | None = check_paperless_connection(*credentials)
+    # The timeout does not cover DNS resolution, so this can take longer;
+    # treat Ctrl+C like declining the prompt instead of printing a traceback.
+    try:
+        reason: str | None = check_paperless_connection(*credentials)
+    except KeyboardInterrupt:
+        print()
+        return False, None
     if reason is None:
         print(" OK\n")
         return True, credentials

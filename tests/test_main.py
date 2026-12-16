@@ -106,3 +106,25 @@ def test_main_startup_check(  # pylint: disable=too-many-arguments
     assert ("Aborted." in out) is not dialog_opened
     assert ("Paperless-ngx is not configured" in out) is (enabled and bool(missing))
     assert ("cannot be used" in out) is (reason is not None)
+
+
+def test_main_ctrl_c_during_check(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    main_mod: types.ModuleType,
+) -> None:
+    called = _record_dialog(monkeypatch, main_mod)
+
+    def fake_check(_url: str, _token: str) -> str | None:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(main_mod, "PAPERLESS_UPLOAD_ENABLE", True)
+    monkeypatch.setattr(main_mod, "get_missing_paperless_vars", lambda: [])
+    monkeypatch.setattr(main_mod, "get_paperless_credentials", lambda: _CREDENTIALS)
+    monkeypatch.setattr(main_mod, "check_paperless_connection", fake_check)
+    monkeypatch.setattr(main_mod, "confirm_continue_without_paperless", _fail)
+
+    main_mod.main()
+
+    assert called == []
+    assert "Aborted." in capsys.readouterr().out
