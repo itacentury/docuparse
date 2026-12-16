@@ -114,6 +114,7 @@ def test_instructions_match_shell(
     out = capsys.readouterr().out
     assert expected_snippet in out
     assert "PAPERLESS_URL=" in out  # .env option is always shown
+    assert "Prefer Option A" in out  # token storage warning is always shown
 
 
 def test_instructions_only_list_missing_vars(
