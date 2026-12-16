@@ -52,7 +52,8 @@ def print_paperless_setup_instructions(missing: list[str]) -> None:
     """Print a warning listing missing variables and how to set them."""
     print("⚠ Paperless-ngx is not configured. Bills will NOT be uploaded.")
     print(f"  Missing: {', '.join(missing)}\n")
-    print("  Option A: Create a .env file in the project root containing:")
+    print("  Option A: Create a .env file in the directory you run docuparse from")
+    print("  (or a parent directory) containing:")
     for var in missing:
         print(f"    {var}={_PLACEHOLDERS[var]}")
     print()

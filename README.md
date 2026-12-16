@@ -19,7 +19,7 @@ uv sync
 
 ## Configuration
 
-Create a `.env` file in the project root:
+Create a `.env` file in the directory you run docuparse from (or one of its parent directories, e.g. the project root):
 
 ```env
 ANTHROPIC_API_KEY=your-api-key

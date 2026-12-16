@@ -4,8 +4,12 @@ import os
 from pathlib import Path
 from typing import Final
 
-from dotenv import load_dotenv
+from dotenv import find_dotenv, load_dotenv
 
+# Look for .env in the current working directory (and its parents) first, so it
+# is found when docuparse is installed as a package. Fall back to the lookup
+# relative to this file for source checkouts. Existing values are not overridden.
+load_dotenv(find_dotenv(usecwd=True))
 load_dotenv()
 
 # ==============================================================================
