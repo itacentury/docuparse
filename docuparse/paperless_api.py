@@ -18,6 +18,8 @@ def check_paperless_connection(
     UI or admin permissions. A 401 means the token is invalid. The endpoint
     itself never answers 403, so a 403 comes from something in front of
     Paperless-ngx, such as a reverse proxy, a WAF or an IP allowlist.
+    /api/profile/ exists since Paperless-ngx 2.1.0; older versions answer
+    404 and are reported as not being Paperless-ngx.
 
     This does not confirm that the user may add documents
     (documents.add_document); without it, the upload itself fails with 403.

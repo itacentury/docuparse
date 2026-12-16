@@ -59,6 +59,8 @@ The Paperless upload is enabled by default. If `PAPERLESS_URL` or `PAPERLESS_API
 
 If both are set, docuparse also checks at startup that the server is reachable and accepts the token. If it doesn't, docuparse says why (e.g. `server not reachable`, `API token rejected`, `access denied (HTTP 403)`) and asks the same question. The check does not confirm that the token's user may add documents; give that user the "Document: Add" permission.
 
+The connection check needs Paperless-ngx 2.1 or newer. Older versions lack `/api/profile/` and are reported as `URL does not point to a Paperless-ngx instance`.
+
 If you don't use Paperless-ngx, set `PAPERLESS_UPLOAD_ENABLE=0` in your `.env` or environment to disable the upload and skip the startup check.
 
 ## Usage
