@@ -97,8 +97,8 @@ def print_paperless_setup_instructions(missing: list[str]) -> None:
         reason: str | None = _invalid_reason(var, values.get(var))
         print(f"    {var}: {reason}" if reason else f"    {var}")
     print()
-    print("  Option A: Create a .env file in the directory you run docuparse from")
-    print("  (or a parent directory) containing:")
+    print("  Option A: Add to (or create) a .env file in the directory you run")
+    print("  docuparse from (or a parent directory):")
     for var in missing:
         print(f"    {var}={_PLACEHOLDERS[var]}")
     print()
