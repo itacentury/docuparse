@@ -15,26 +15,30 @@ _PLACEHOLDERS: dict[str, str] = {
 }
 
 
-def _is_invalid(var: str, value: str | None) -> bool:
-    """Return True if a Paperless variable is unset, blank or still a placeholder."""
+def _current_values() -> dict[str, str | None]:
+    """Return the configured value of each Paperless variable."""
+    return {URL_VAR: config.PAPERLESS_URL, TOKEN_VAR: config.PAPERLESS_TOKEN}
+
+
+def _invalid_reason(var: str, value: str | None) -> str | None:
+    """Return why a Paperless variable is invalid, or None if it is valid."""
     if value is None or not value.strip():
-        return True
+        return "not set"
     value = value.strip()
     if value == _PLACEHOLDERS[var]:
-        return True
+        return "still the example value"
     if var == URL_VAR and not value.lower().startswith(("http://", "https://")):
-        return True
-    return False
+        return "must start with http:// or https://"
+    return None
 
 
 def get_missing_paperless_vars() -> list[str]:
     """Return the names of Paperless environment variables that are unset or invalid."""
-    missing: list[str] = []
-    if _is_invalid(URL_VAR, config.PAPERLESS_URL):
-        missing.append(URL_VAR)
-    if _is_invalid(TOKEN_VAR, config.PAPERLESS_TOKEN):
-        missing.append(TOKEN_VAR)
-    return missing
+    return [
+        var
+        for var, value in _current_values().items()
+        if _invalid_reason(var, value) is not None
+    ]
 
 
 def get_paperless_credentials() -> tuple[str, str] | None:
@@ -85,7 +89,12 @@ def _os_specific_instructions(missing: list[str]) -> list[str]:
 def print_paperless_setup_instructions(missing: list[str]) -> None:
     """Print a warning listing missing variables and how to set them."""
     print("⚠ Paperless-ngx is not configured. Bills will NOT be uploaded.")
-    print(f"  Missing or invalid: {', '.join(missing)}\n")
+    print("  Missing or invalid:")
+    values: dict[str, str | None] = _current_values()
+    for var in missing:
+        reason: str | None = _invalid_reason(var, values.get(var))
+        print(f"    {var}: {reason}" if reason else f"    {var}")
+    print()
     print("  Option A: Create a .env file in the directory you run docuparse from")
     print("  (or a parent directory) containing:")
     for var in missing:

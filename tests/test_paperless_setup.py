@@ -127,6 +127,25 @@ def test_instructions_only_list_missing_vars(
 
 
 @pytest.mark.parametrize(
+    ("url", "reason"),
+    [
+        ("paperless.local", "PAPERLESS_URL: must start with http:// or https://"),
+        (None, "PAPERLESS_URL: not set"),
+        ("https://your-paperless-instance.com", "PAPERLESS_URL: still the example"),
+    ],
+)
+def test_instructions_say_why_var_is_invalid(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    url: str | None,
+    reason: str,
+) -> None:
+    monkeypatch.setattr(config, "PAPERLESS_URL", url)
+    paperless_setup.print_paperless_setup_instructions(["PAPERLESS_URL"])
+    assert reason in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
     ("raw", "expected"),
     [(None, None), ("", None), ("   ", None), ("  value \n", "value")],
 )
