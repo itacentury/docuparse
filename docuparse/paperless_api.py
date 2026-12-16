@@ -27,9 +27,14 @@ def check_paperless_connection(
         response: requests.Response = requests.get(
             endpoint, headers=headers, timeout=timeout
         )
-    # Timeout first: ConnectTimeout is also a ConnectionError.
+    # ConnectTimeout, SSLError and ProxyError are all ConnectionErrors, so
+    # they must be caught before it.
     except requests.Timeout:
         return f"no response within {timeout:g} s"
+    except requests.exceptions.SSLError:
+        return "TLS certificate verification failed"
+    except requests.exceptions.ProxyError:
+        return "proxy connection failed"
     except requests.ConnectionError:
         return "server not reachable"
     except requests.RequestException as e:

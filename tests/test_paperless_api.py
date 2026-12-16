@@ -56,6 +56,11 @@ def test_check_paperless_connection_status(
     [
         (requests.ConnectTimeout(), "no response within 5 s"),
         (requests.ReadTimeout(), "no response within 5 s"),
+        (
+            requests.exceptions.SSLError(),
+            "TLS certificate verification failed",
+        ),
+        (requests.exceptions.ProxyError(), "proxy connection failed"),
         (requests.ConnectionError(), "server not reachable"),
         (requests.TooManyRedirects("too many redirects"), "too many redirects"),
     ],
