@@ -24,7 +24,7 @@ def _response(status: int, headers: dict[str, str] | None = None) -> requests.Re
         (200, {}, "URL does not point to a Paperless-ngx instance"),
         (404, {}, "URL does not point to a Paperless-ngx instance"),
         (401, _API_HEADERS, "API token rejected"),
-        (403, _API_HEADERS, "API token rejected"),
+        (403, _API_HEADERS, "API token lacks permission"),
         (500, {}, "HTTP 500"),
     ],
 )
@@ -46,7 +46,7 @@ def test_check_paperless_connection_status(
 
     assert result == expected
     url, kwargs = calls[0]
-    assert url == "https://p.example/api/ui_settings/"
+    assert url == "https://p.example/api/profile/"
     assert kwargs["headers"] == {"Authorization": "Token tok"}
     assert kwargs["timeout"] == 5
 

@@ -14,10 +14,14 @@ def check_paperless_connection(
     """Check that Paperless-ngx is reachable and accepts the API token.
 
     Return None on success, otherwise a short reason for the failure.
-    /api/ui_settings/ is readable by every authenticated user, so this needs
-    no document or admin permissions.
+    /api/profile/ only requires authentication, so this needs no document,
+    UI or admin permissions. Paperless-ngx checks authentication first: 401
+    means the token is invalid, 403 means it is valid but lacks a permission.
+
+    This does not confirm that the user may add documents
+    (documents.add_document); without it, the upload itself fails with 403.
     """
-    endpoint: str = f"{paperless_url.rstrip('/')}/api/ui_settings/"
+    endpoint: str = f"{paperless_url.rstrip('/')}/api/profile/"
     headers: dict[str, str] = {"Authorization": f"Token {token}"}
     try:
         response: requests.Response = requests.get(
@@ -31,8 +35,10 @@ def check_paperless_connection(
     except requests.RequestException as e:
         return str(e)
 
-    if response.status_code in (401, 403):
+    if response.status_code == 401:
         return "API token rejected"
+    if response.status_code == 403:
+        return "API token lacks permission"
     # Paperless-ngx sends X-Api-Version on authenticated API responses.
     if response.status_code == 404 or (
         response.ok and "X-Api-Version" not in response.headers
