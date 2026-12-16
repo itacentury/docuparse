@@ -16,6 +16,11 @@ from .config import (
     PAPERLESS_URL,
 )
 from .paperless_api import upload_to_paperless
+from .paperless_setup import (
+    confirm_continue_without_paperless,
+    get_missing_paperless_vars,
+    print_paperless_setup_instructions,
+)
 from .ui import select_pdf_files
 from .utils import parse_json_from_markdown
 from .validators import validate_bill_total
@@ -183,6 +188,15 @@ def print_statistics(
 def main() -> None:
     """Run docuparse."""
     print("=== DOCUPARSE ===\n")
+
+    if PAPERLESS_UPLOAD_ENABLE:
+        missing: list[str] = get_missing_paperless_vars()
+        if missing:
+            print_paperless_setup_instructions(missing)
+            if not confirm_continue_without_paperless():
+                print("Aborted.")
+                return
+            print()
 
     pdfs: list[str] | None = select_pdf_files()
     if not pdfs:
