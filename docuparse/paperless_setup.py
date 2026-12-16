@@ -22,6 +22,8 @@ def _current_values() -> dict[str, str | None]:
 
 def _invalid_reason(var: str, value: str | None) -> str | None:
     """Return why a Paperless variable is invalid, or None if it is valid."""
+    # config._env() already strips values. Stripping again on purpose keeps this
+    # check correct on its own (tests set unstripped values directly).
     if value is None or not value.strip():
         return "not set"
     value = value.strip()
