@@ -10,15 +10,14 @@ import requests
 from .claude_api import analyze_bill_pdf
 from .config import (
     EXPORT_JSON_PATH,
-    PAPERLESS_TOKEN,
     PAPERLESS_TOTAL_ID,
     PAPERLESS_UPLOAD_ENABLE,
-    PAPERLESS_URL,
 )
 from .paperless_api import upload_to_paperless
 from .paperless_setup import (
     confirm_continue_without_paperless,
     get_missing_paperless_vars,
+    get_paperless_credentials,
     print_paperless_setup_instructions,
 )
 from .ui import select_pdf_files
@@ -64,9 +63,14 @@ def upload_bills_to_paperless(
         print("\n⚠ No valid bills. Skipping upload.")
         return None
 
-    if not PAPERLESS_UPLOAD_ENABLE or not (PAPERLESS_TOKEN and PAPERLESS_URL):
-        print("\n⚠ Paperless not configured. Skipping upload.")
+    if not PAPERLESS_UPLOAD_ENABLE:
         return None
+
+    # The user was already warned at startup; the statistics show "skipped".
+    credentials: tuple[str, str] | None = get_paperless_credentials()
+    if credentials is None:
+        return None
+    paperless_url, paperless_token = credentials
 
     if len(valid_pdfs) != len(valid_bills):
         print("\n⚠ PDFs and bills lists have different lengths. Skipping upload.")
@@ -85,8 +89,8 @@ def upload_bills_to_paperless(
 
             upload_to_paperless(
                 pdf_path=pdf,
-                token=PAPERLESS_TOKEN,
-                paperless_url=PAPERLESS_URL,
+                token=paperless_token,
+                paperless_url=paperless_url,
                 title=title,
                 created=created_datetime,
                 custom_fields={PAPERLESS_TOTAL_ID: total_price},

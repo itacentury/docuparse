@@ -37,6 +37,26 @@ def test_get_missing_paperless_vars(
 
 
 @pytest.mark.parametrize(
+    ("url", "token", "expected"),
+    [
+        ("https://paperless.example", "token", ("https://paperless.example", "token")),
+        (None, "token", None),
+        ("paperless.local", "token", None),
+        ("https://paperless.example", "your-paperless-token", None),
+    ],
+)
+def test_get_paperless_credentials(
+    monkeypatch: pytest.MonkeyPatch,
+    url: str | None,
+    token: str | None,
+    expected: tuple[str, str] | None,
+) -> None:
+    monkeypatch.setattr(config, "PAPERLESS_URL", url)
+    monkeypatch.setattr(config, "PAPERLESS_TOKEN", token)
+    assert paperless_setup.get_paperless_credentials() == expected
+
+
+@pytest.mark.parametrize(
     ("answer", "expected"),
     [
         ("y", True),

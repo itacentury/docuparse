@@ -35,6 +35,15 @@ def get_missing_paperless_vars() -> list[str]:
     return missing
 
 
+def get_paperless_credentials() -> tuple[str, str] | None:
+    """Return (url, token) if Paperless is configured correctly, otherwise None."""
+    url: str | None = config.PAPERLESS_URL
+    token: str | None = config.PAPERLESS_TOKEN
+    if url is None or token is None or get_missing_paperless_vars():
+        return None
+    return url, token
+
+
 def _os_specific_instructions(missing: list[str]) -> list[str]:
     """Build setup instructions for permanent environment variables on this OS."""
     system: str = platform.system()
