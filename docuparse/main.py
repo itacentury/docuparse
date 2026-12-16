@@ -207,10 +207,9 @@ def _paperless_startup_check() -> tuple[bool, tuple[str, str] | None]:
     if not PAPERLESS_UPLOAD_ENABLE:
         return True, None
 
-    missing: list[str] = get_missing_paperless_vars()
     credentials: tuple[str, str] | None = get_paperless_credentials()
-    if missing or credentials is None:
-        print_paperless_setup_instructions(missing)
+    if credentials is None:
+        print_paperless_setup_instructions(get_missing_paperless_vars())
         return _ask_continue_without_paperless()
 
     print("🔌 Checking Paperless-ngx connection...", end="", flush=True)
