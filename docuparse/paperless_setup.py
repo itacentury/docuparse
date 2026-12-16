@@ -54,6 +54,7 @@ def _os_specific_instructions(missing: list[str]) -> list[str]:
     """
     system: str = platform.system()
 
+    lines: list[str]
     if system == "Windows":
         lines = ["  Option B: Set user environment variables (PowerShell):"]
         lines += [
@@ -109,4 +110,4 @@ def confirm_continue_without_paperless() -> bool:
     except (EOFError, KeyboardInterrupt):
         print()
         return False
-    return answer.strip().lower() in {"", "y", "yes", "j", "ja"}
+    return answer.strip().lower() in {"", "y", "yes"}

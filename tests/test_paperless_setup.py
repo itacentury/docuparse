@@ -61,12 +61,11 @@ def test_get_paperless_credentials(
     [
         ("y", True),
         ("Yes", True),
-        ("j", True),
-        (" ja ", True),
         ("", True),
         ("  ", True),
         ("n", False),
         ("No", False),
+        ("j", False),
         ("maybe", False),
     ],
 )
