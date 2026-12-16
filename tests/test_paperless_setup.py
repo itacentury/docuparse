@@ -171,20 +171,23 @@ _UPLOAD_ENABLE_CASES: list[tuple[str, bool, bool]] = [
 ]
 
 
-@pytest.mark.parametrize(("raw", "enabled", "warns"), _UPLOAD_ENABLE_CASES)
+@pytest.mark.parametrize(
+    ("raw", "enabled"), [(raw, enabled) for raw, enabled, _ in _UPLOAD_ENABLE_CASES]
+)
 def test_parse_upload_enable(
-    capsys: pytest.CaptureFixture[str], raw: str, enabled: bool, warns: bool
+    capsys: pytest.CaptureFixture[str], raw: str, enabled: bool
 ) -> None:
     assert config._parse_upload_enable(raw) is enabled
     assert capsys.readouterr().out == ""  # parsing at import time never prints
 
 
-@pytest.mark.parametrize(("raw", "enabled", "warns"), _UPLOAD_ENABLE_CASES)
+@pytest.mark.parametrize(
+    ("raw", "warns"), [(raw, warns) for raw, _, warns in _UPLOAD_ENABLE_CASES]
+)
 def test_warn_if_unknown_upload_enable(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     raw: str,
-    enabled: bool,
     warns: bool,
 ) -> None:
     monkeypatch.setattr(config, "PAPERLESS_UPLOAD_ENABLE_RAW", raw)
