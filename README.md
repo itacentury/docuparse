@@ -29,6 +29,25 @@ PAPERLESS_URL=https://your-paperless-instance.com
 PAPERLESS_API_TOKEN=your-paperless-token
 ```
 
+Instead of a `.env` file, the Paperless variables can also be set as permanent environment variables:
+
+- **Windows (PowerShell):**
+  ```powershell
+  [Environment]::SetEnvironmentVariable("PAPERLESS_URL", "https://your-paperless-instance.com", "User")
+  [Environment]::SetEnvironmentVariable("PAPERLESS_API_TOKEN", "your-paperless-token", "User")
+  ```
+  Then open a new terminal.
+- **Linux (bash) / macOS (zsh):** add to `~/.bashrc` or `~/.zshrc`:
+  ```bash
+  export PAPERLESS_URL="https://your-paperless-instance.com"
+  export PAPERLESS_API_TOKEN="your-paperless-token"
+  ```
+  Then run `source ~/.bashrc` (or `~/.zshrc`).
+
+The API token can be found in Paperless-ngx under *Profile → API Auth Token*.
+
+If the Paperless upload is enabled but `PAPERLESS_URL` or `PAPERLESS_API_TOKEN` is missing, docuparse warns at startup, shows these instructions and asks whether to continue without uploading.
+
 To disable Paperless upload, set `PAPERLESS_UPLOAD_ENABLE = False` in `docuparse/config.py`.
 
 ## Usage
