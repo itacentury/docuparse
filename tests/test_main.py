@@ -7,6 +7,8 @@ from collections.abc import Callable, Iterator
 
 import pytest
 
+import docuparse
+
 
 @pytest.fixture
 def main_mod(monkeypatch: pytest.MonkeyPatch) -> Iterator[types.ModuleType]:
@@ -22,8 +24,12 @@ def main_mod(monkeypatch: pytest.MonkeyPatch) -> Iterator[types.ModuleType]:
 
     monkeypatch.setitem(sys.modules, "docuparse.ui", ui_stub)
     monkeypatch.setitem(sys.modules, "docuparse.claude_api", claude_stub)
+    monkeypatch.delattr(docuparse, "main", raising=False)
     monkeypatch.delitem(sys.modules, "docuparse.main", raising=False)
     yield importlib.import_module("docuparse.main")
+    # The import bound the stubbed module to docuparse.main and sys.modules.
+    # monkeypatch only restores earlier values, so drop these by hand.
+    vars(docuparse).pop("main", None)
     sys.modules.pop("docuparse.main", None)
 
 
