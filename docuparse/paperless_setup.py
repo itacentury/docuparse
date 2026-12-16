@@ -1,0 +1,75 @@
+"""Startup check for the Paperless-ngx configuration."""
+
+import platform
+
+from . import config
+
+URL_VAR: str = "PAPERLESS_URL"
+TOKEN_VAR: str = "PAPERLESS_API_TOKEN"
+
+_PLACEHOLDERS: dict[str, str] = {
+    URL_VAR: "https://your-paperless-instance.com",
+    TOKEN_VAR: "your-paperless-token",
+}
+
+
+def get_missing_paperless_vars() -> list[str]:
+    """Return the names of required Paperless environment variables that are unset."""
+    missing: list[str] = []
+    if not config.PAPERLESS_URL:
+        missing.append(URL_VAR)
+    if not config.PAPERLESS_TOKEN:
+        missing.append(TOKEN_VAR)
+    return missing
+
+
+def _os_specific_instructions(missing: list[str]) -> list[str]:
+    """Build setup instructions for permanent environment variables on this OS."""
+    system: str = platform.system()
+
+    if system == "Windows":
+        lines = ["  Option B: Set user environment variables (PowerShell):"]
+        lines += [
+            f'    [Environment]::SetEnvironmentVariable("{var}", '
+            f'"{_PLACEHOLDERS[var]}", "User")'
+            for var in missing
+        ]
+        lines.append("    Then open a new terminal.")
+        return lines
+
+    if system == "Darwin":
+        shell_name, rc_file = "macOS, zsh", "~/.zshrc"
+    else:
+        shell_name, rc_file = "Linux, bash", "~/.bashrc"
+
+    lines = [f"  Option B: Add to {rc_file} ({shell_name}):"]
+    lines += [f'    export {var}="{_PLACEHOLDERS[var]}"' for var in missing]
+    lines.append(f"    Then run: source {rc_file}")
+    return lines
+
+
+def print_paperless_setup_instructions(missing: list[str]) -> None:
+    """Print a warning listing missing variables and how to set them."""
+    print("⚠ Paperless-ngx is not configured. Bills will NOT be uploaded.")
+    print(f"  Missing: {', '.join(missing)}\n")
+    print("  Option A: Create a .env file in the project root containing:")
+    for var in missing:
+        print(f"    {var}={_PLACEHOLDERS[var]}")
+    print()
+    for line in _os_specific_instructions(missing):
+        print(line)
+    print()
+    print("  The API token can be found in Paperless-ngx under")
+    print("  Profile → API Auth Token.")
+    print("  To disable the upload entirely, set PAPERLESS_UPLOAD_ENABLE = False")
+    print("  in docuparse/config.py.\n")
+
+
+def confirm_continue_without_paperless() -> bool:
+    """Ask the user whether to continue without uploading. Default is no."""
+    try:
+        answer: str = input("Continue without Paperless upload? [y/N]: ")
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return False
+    return answer.strip().lower() in {"y", "yes", "j", "ja"}
