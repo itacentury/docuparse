@@ -31,7 +31,7 @@ PAPERLESS_API_TOKEN=your-paperless-token
 
 Instead of a `.env` file, the Paperless variables can also be set as permanent environment variables:
 
-> **Prefer the `.env` file** (it is gitignored). The commands below put the token in plain text into your shell history (e.g. PowerShell's `ConsoleHost_history.txt`) or into dotfiles, which are often synced to Git repositories.
+> **Prefer the `.env` file** (make sure it is not committed; docuparse's own `.gitignore` covers it). The commands below put the token in plain text into your shell history (e.g. PowerShell's `ConsoleHost_history.txt`) or into dotfiles, which are often synced to Git repositories.
 
 - **Windows (PowerShell):**
   ```powershell

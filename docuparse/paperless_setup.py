@@ -94,9 +94,10 @@ def print_paperless_setup_instructions(missing: list[str]) -> None:
     for line in _os_specific_instructions(missing):
         print(line)
     print()
-    print("  Prefer Option A: .env is gitignored. With Option B the token is stored")
-    print("  in plain text in your shell history or rc file (dotfiles are often")
-    print("  synced to Git repositories).\n")
+    print("  Prefer Option A, and make sure the .env file is not committed")
+    print("  (docuparse's own .gitignore covers it). With Option B the token is")
+    print("  stored in plain text in your shell history or rc file (dotfiles are")
+    print("  often synced to Git repositories).\n")
     print("  The API token can be found in Paperless-ngx under")
     print("  Profile → API Auth Token.")
     print("  To disable the upload and this check, set PAPERLESS_UPLOAD_ENABLE=0")
