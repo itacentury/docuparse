@@ -8,6 +8,41 @@ from typing import Any
 import requests
 
 
+def check_paperless_connection(
+    paperless_url: str, token: str, timeout: float = 5
+) -> str | None:
+    """Check that Paperless-ngx is reachable and accepts the API token.
+
+    Return None on success, otherwise a short reason for the failure.
+    /api/ui_settings/ is readable by every authenticated user, so this needs
+    no document or admin permissions.
+    """
+    endpoint: str = f"{paperless_url.rstrip('/')}/api/ui_settings/"
+    headers: dict[str, str] = {"Authorization": f"Token {token}"}
+    try:
+        response: requests.Response = requests.get(
+            endpoint, headers=headers, timeout=timeout
+        )
+    # Timeout first: ConnectTimeout is also a ConnectionError.
+    except requests.Timeout:
+        return f"no response within {timeout:g} s"
+    except requests.ConnectionError:
+        return "server not reachable"
+    except requests.RequestException as e:
+        return str(e)
+
+    if response.status_code in (401, 403):
+        return "API token rejected"
+    # Paperless-ngx sends X-Api-Version on authenticated API responses.
+    if response.status_code == 404 or (
+        response.ok and "X-Api-Version" not in response.headers
+    ):
+        return "URL does not point to a Paperless-ngx instance"
+    if not response.ok:
+        return f"HTTP {response.status_code}"
+    return None
+
+
 def upload_to_paperless(  # pylint: disable=too-many-arguments,too-many-locals
     pdf_path: str,
     token: str,

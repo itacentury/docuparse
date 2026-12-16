@@ -57,6 +57,8 @@ The API token can be found in Paperless-ngx under *Profile → API Auth Token*.
 
 The Paperless upload is enabled by default. If `PAPERLESS_URL` or `PAPERLESS_API_TOKEN` is missing, docuparse warns at startup, shows these instructions and asks `Continue without Paperless upload? [Y/n]`. Pressing Enter continues without uploading; `n` quits.
 
+If both are set, docuparse also checks at startup that the server is reachable and accepts the token. If it doesn't, docuparse says why (e.g. `server not reachable`, `API token rejected`) and asks the same question.
+
 If you don't use Paperless-ngx, set `PAPERLESS_UPLOAD_ENABLE=0` in your `.env` or environment to disable the upload and skip the startup check.
 
 ## Usage

@@ -49,33 +49,60 @@ def _fail(*_args: object) -> bool:
     raise AssertionError("prompt must not be shown")
 
 
+_CREDENTIALS: tuple[str, str] = ("https://paperless.example", "token")
+
+
 @pytest.mark.parametrize(
-    ("enabled", "missing", "confirm", "dialog_opened"),
+    ("enabled", "missing", "reason", "confirm", "dialog_opened"),
     [
-        (True, ["PAPERLESS_URL"], lambda: False, False),
-        (True, ["PAPERLESS_URL"], lambda: True, True),
-        (False, ["PAPERLESS_URL"], _fail, True),
-        (True, [], _fail, True),
+        (True, ["PAPERLESS_URL"], None, lambda: False, False),
+        (True, ["PAPERLESS_URL"], None, lambda: True, True),
+        (False, ["PAPERLESS_URL"], None, _fail, True),
+        (True, [], None, _fail, True),
+        (True, [], "server not reachable", lambda: False, False),
+        (True, [], "API token rejected", lambda: True, True),
     ],
-    ids=["declined", "accepted", "upload-disabled", "configured"],
+    ids=[
+        "declined",
+        "accepted",
+        "upload-disabled",
+        "configured",
+        "unreachable-declined",
+        "unreachable-accepted",
+    ],
 )
-def test_main_startup_check(
+def test_main_startup_check(  # pylint: disable=too-many-arguments
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     main_mod: types.ModuleType,
     enabled: bool,
     missing: list[str],
+    reason: str | None,
     confirm: Callable[[], bool],
     dialog_opened: bool,
 ) -> None:
     called = _record_dialog(monkeypatch, main_mod)
+    checked: list[tuple[str, str]] = []
+
+    def fake_check(url: str, token: str) -> str | None:
+        checked.append((url, token))
+        return reason
+
     monkeypatch.setattr(main_mod, "PAPERLESS_UPLOAD_ENABLE", enabled)
     monkeypatch.setattr(main_mod, "get_missing_paperless_vars", lambda: missing)
+    monkeypatch.setattr(
+        main_mod,
+        "get_paperless_credentials",
+        lambda: None if missing else _CREDENTIALS,
+    )
+    monkeypatch.setattr(main_mod, "check_paperless_connection", fake_check)
     monkeypatch.setattr(main_mod, "confirm_continue_without_paperless", confirm)
 
     main_mod.main()
 
     assert called == ([True] if dialog_opened else [])
+    assert checked == ([_CREDENTIALS] if enabled and not missing else [])
     out = capsys.readouterr().out
     assert ("Aborted." in out) is not dialog_opened
     assert ("Paperless-ngx is not configured" in out) is (enabled and bool(missing))
+    assert ("Could not connect to Paperless-ngx" in out) is (reason is not None)
