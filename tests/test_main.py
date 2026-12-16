@@ -105,4 +105,4 @@ def test_main_startup_check(  # pylint: disable=too-many-arguments
     out = capsys.readouterr().out
     assert ("Aborted." in out) is not dialog_opened
     assert ("Paperless-ngx is not configured" in out) is (enabled and bool(missing))
-    assert ("Could not connect to Paperless-ngx" in out) is (reason is not None)
+    assert ("cannot be used" in out) is (reason is not None)
