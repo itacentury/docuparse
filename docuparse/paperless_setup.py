@@ -1,6 +1,8 @@
 """Startup check for the Paperless-ngx configuration."""
 
+import os
 import platform
+from pathlib import Path
 
 from . import config
 
@@ -45,7 +47,11 @@ def get_paperless_credentials() -> tuple[str, str] | None:
 
 
 def _os_specific_instructions(missing: list[str]) -> list[str]:
-    """Build setup instructions for permanent environment variables on this OS."""
+    """Build setup instructions for permanent environment variables.
+
+    On Windows this is PowerShell; elsewhere the user's shell is taken from
+    $SHELL, falling back to the platform default (zsh on macOS, bash otherwise).
+    """
     system: str = platform.system()
 
     if system == "Windows":
@@ -58,12 +64,18 @@ def _os_specific_instructions(missing: list[str]) -> list[str]:
         lines.append("    Then open a new terminal.")
         return lines
 
-    if system == "Darwin":
-        shell_name, rc_file = "macOS, zsh", "~/.zshrc"
-    else:
-        shell_name, rc_file = "Linux, bash", "~/.bashrc"
+    shell: str = Path(os.environ.get("SHELL", "")).name
+    if shell not in {"bash", "zsh", "fish"}:
+        shell = "zsh" if system == "Darwin" else "bash"
 
-    lines = [f"  Option B: Add to {rc_file} ({shell_name}):"]
+    if shell == "fish":
+        lines = ["  Option B: Set universal variables (fish):"]
+        lines += [f'    set -Ux {var} "{_PLACEHOLDERS[var]}"' for var in missing]
+        lines.append("    They apply to new and running fish sessions.")
+        return lines
+
+    rc_file: str = f"~/.{shell}rc"
+    lines = [f"  Option B: Add to {rc_file} ({shell}):"]
     lines += [f'    export {var}="{_PLACEHOLDERS[var]}"' for var in missing]
     lines.append(f"    Then run: source {rc_file}")
     return lines

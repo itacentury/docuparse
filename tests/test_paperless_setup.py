@@ -89,20 +89,27 @@ def test_confirm_continue_aborts_on_interrupt(
 
 
 @pytest.mark.parametrize(
-    ("system", "expected_snippet"),
+    ("system", "shell", "expected_snippet"),
     [
-        ("Windows", '[Environment]::SetEnvironmentVariable("PAPERLESS_URL"'),
-        ("Linux", "source ~/.bashrc"),
-        ("Darwin", "source ~/.zshrc"),
+        ("Windows", "", '[Environment]::SetEnvironmentVariable("PAPERLESS_URL"'),
+        ("Linux", "/bin/bash", "source ~/.bashrc"),
+        ("Linux", "/usr/bin/zsh", "source ~/.zshrc"),
+        ("Darwin", "/bin/bash", "source ~/.bashrc"),
+        ("Linux", "/usr/bin/fish", "set -Ux PAPERLESS_URL"),
+        ("Linux", "", "source ~/.bashrc"),
+        ("Darwin", "", "source ~/.zshrc"),
+        ("Linux", "/bin/tcsh", "source ~/.bashrc"),
     ],
 )
-def test_instructions_are_os_specific(
+def test_instructions_match_shell(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     system: str,
+    shell: str,
     expected_snippet: str,
 ) -> None:
     monkeypatch.setattr(paperless_setup.platform, "system", lambda: system)
+    monkeypatch.setenv("SHELL", shell)
     paperless_setup.print_paperless_setup_instructions(["PAPERLESS_URL"])
     out = capsys.readouterr().out
     assert expected_snippet in out

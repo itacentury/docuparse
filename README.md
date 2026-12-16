@@ -37,12 +37,19 @@ Instead of a `.env` file, the Paperless variables can also be set as permanent e
   [Environment]::SetEnvironmentVariable("PAPERLESS_API_TOKEN", "your-paperless-token", "User")
   ```
   Then open a new terminal.
-- **Linux (bash) / macOS (zsh):** add to `~/.bashrc` or `~/.zshrc`:
+- **bash / zsh (Linux, macOS):** add to `~/.bashrc` or `~/.zshrc`, depending on your shell:
   ```bash
   export PAPERLESS_URL="https://your-paperless-instance.com"
   export PAPERLESS_API_TOKEN="your-paperless-token"
   ```
   Then run `source ~/.bashrc` (or `~/.zshrc`).
+- **fish:**
+  ```fish
+  set -Ux PAPERLESS_URL "https://your-paperless-instance.com"
+  set -Ux PAPERLESS_API_TOKEN "your-paperless-token"
+  ```
+
+The startup warning shows the commands for your shell (detected from `$SHELL`).
 
 The API token can be found in Paperless-ngx under *Profile → API Auth Token*.
 
