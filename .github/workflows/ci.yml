@@ -35,8 +35,4 @@ jobs:
         run: uv run mypy docuparse/ tests/
 
       - name: Pytest
-        run: |
-          set +e
-          uv run pytest
-          rc=$?
-          if [ $rc -eq 0 ] || [ $rc -eq 5 ]; then exit 0; else exit $rc; fi
+        run: uv run pytest
