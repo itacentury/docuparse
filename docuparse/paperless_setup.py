@@ -114,7 +114,10 @@ def print_paperless_setup_instructions(missing: list[str]) -> None:
 
 
 def confirm_continue_without_paperless() -> bool:
-    """Ask the user whether to continue without uploading. Default is yes."""
+    """Ask whether to continue without uploading.
+
+    Enter or y/yes continues; n, Ctrl+C or Ctrl+D (EOF) aborts.
+    """
     try:
         answer: str = input("Continue without Paperless upload? [Y/n]: ")
     except (EOFError, KeyboardInterrupt):
