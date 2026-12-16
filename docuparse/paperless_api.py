@@ -15,8 +15,9 @@ def check_paperless_connection(
 
     Return None on success, otherwise a short reason for the failure.
     /api/profile/ only requires authentication, so this needs no document,
-    UI or admin permissions. Paperless-ngx checks authentication first: 401
-    means the token is invalid, 403 means it is valid but lacks a permission.
+    UI or admin permissions. A 401 means the token is invalid. The endpoint
+    itself never answers 403, so a 403 comes from something in front of
+    Paperless-ngx, such as a reverse proxy, a WAF or an IP allowlist.
 
     This does not confirm that the user may add documents
     (documents.add_document); without it, the upload itself fails with 403.
@@ -43,7 +44,7 @@ def check_paperless_connection(
     if response.status_code == 401:
         return "API token rejected"
     if response.status_code == 403:
-        return "API token lacks permission"
+        return "access denied (HTTP 403)"
     # Paperless-ngx sends X-Api-Version on authenticated API responses.
     if response.status_code == 404 or (
         response.ok and "X-Api-Version" not in response.headers

@@ -24,7 +24,7 @@ def _response(status: int, headers: dict[str, str] | None = None) -> requests.Re
         (200, {}, "URL does not point to a Paperless-ngx instance"),
         (404, {}, "URL does not point to a Paperless-ngx instance"),
         (401, _API_HEADERS, "API token rejected"),
-        (403, _API_HEADERS, "API token lacks permission"),
+        (403, {}, "access denied (HTTP 403)"),
         (500, {}, "HTTP 500"),
     ],
 )
