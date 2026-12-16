@@ -35,8 +35,10 @@ def test_get_missing_paperless_vars(
         ("Yes", True),
         ("j", True),
         (" ja ", True),
+        ("", True),
+        ("  ", True),
         ("n", False),
-        ("", False),
+        ("No", False),
         ("maybe", False),
     ],
 )

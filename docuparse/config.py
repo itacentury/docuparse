@@ -25,7 +25,10 @@ CLAUDE_MAX_TOKENS: Final[int] = 16000
 # PAPERLESS-NGX API CONFIGURATION
 # ==============================================================================
 
-PAPERLESS_UPLOAD_ENABLE: Final[bool] = True
+# Set PAPERLESS_UPLOAD_ENABLE=0 (in .env or the environment) to disable the upload.
+PAPERLESS_UPLOAD_ENABLE: Final[bool] = os.environ.get(
+    "PAPERLESS_UPLOAD_ENABLE", "1"
+).strip().lower() not in {"0", "false", "no", "off"}
 PAPERLESS_URL: Final[str | None] = os.environ.get("PAPERLESS_URL")
 PAPERLESS_TOKEN: Final[str | None] = os.environ.get("PAPERLESS_API_TOKEN")
 PAPERLESS_TOTAL_ID: Final[int] = 1

@@ -9,7 +9,7 @@ AI-powered bill parser that extracts structured data from PDF receipts using Cla
 - Python 3.12+
 - [uv](https://docs.astral.sh/uv/)
 - [Anthropic API Key](https://console.anthropic.com/)
-- (Optional) Paperless-ngx instance
+- (Optional) Paperless-ngx instance — without one, docuparse warns at startup unless `PAPERLESS_UPLOAD_ENABLE=0` is set
 
 ## Installation
 
@@ -24,7 +24,7 @@ Create a `.env` file in the project root:
 ```env
 ANTHROPIC_API_KEY=your-api-key
 
-# Optional: Paperless-ngx integration
+# Optional: Paperless-ngx integration (or set PAPERLESS_UPLOAD_ENABLE=0)
 PAPERLESS_URL=https://your-paperless-instance.com
 PAPERLESS_API_TOKEN=your-paperless-token
 ```
@@ -46,9 +46,9 @@ Instead of a `.env` file, the Paperless variables can also be set as permanent e
 
 The API token can be found in Paperless-ngx under *Profile → API Auth Token*.
 
-If the Paperless upload is enabled but `PAPERLESS_URL` or `PAPERLESS_API_TOKEN` is missing, docuparse warns at startup, shows these instructions and asks whether to continue without uploading.
+The Paperless upload is enabled by default. If `PAPERLESS_URL` or `PAPERLESS_API_TOKEN` is missing, docuparse warns at startup, shows these instructions and asks `Continue without Paperless upload? [Y/n]`. Pressing Enter continues without uploading; `n` quits.
 
-To disable Paperless upload, set `PAPERLESS_UPLOAD_ENABLE = False` in `docuparse/config.py`.
+If you don't use Paperless-ngx, set `PAPERLESS_UPLOAD_ENABLE=0` in your `.env` or environment to disable the upload and skip the startup check.
 
 ## Usage
 

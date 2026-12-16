@@ -61,15 +61,15 @@ def print_paperless_setup_instructions(missing: list[str]) -> None:
     print()
     print("  The API token can be found in Paperless-ngx under")
     print("  Profile → API Auth Token.")
-    print("  To disable the upload entirely, set PAPERLESS_UPLOAD_ENABLE = False")
-    print("  in docuparse/config.py.\n")
+    print("  To disable the upload and this check, set PAPERLESS_UPLOAD_ENABLE=0")
+    print("  (in .env or as an environment variable).\n")
 
 
 def confirm_continue_without_paperless() -> bool:
-    """Ask the user whether to continue without uploading. Default is no."""
+    """Ask the user whether to continue without uploading. Default is yes."""
     try:
-        answer: str = input("Continue without Paperless upload? [y/N]: ")
+        answer: str = input("Continue without Paperless upload? [Y/n]: ")
     except (EOFError, KeyboardInterrupt):
         print()
         return False
-    return answer.strip().lower() in {"y", "yes", "j", "ja"}
+    return answer.strip().lower() in {"", "y", "yes", "j", "ja"}
