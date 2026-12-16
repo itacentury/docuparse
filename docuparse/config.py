@@ -4,9 +4,34 @@ import os
 from pathlib import Path
 from typing import Final
 
-from dotenv import load_dotenv
+from dotenv import find_dotenv, load_dotenv
 
+# Look for .env in the current working directory (and its parents) first, so it
+# is found when docuparse is installed as a package. Fall back to the lookup
+# relative to this file for source checkouts. Existing values are not overridden.
+load_dotenv(find_dotenv(usecwd=True))
 load_dotenv()
+
+
+def _env(name: str) -> str | None:
+    """Return a stripped environment variable, or None if unset or blank."""
+    value: str = os.environ.get(name, "").strip()
+    return value or None
+
+
+_FALSE_VALUES: Final[frozenset[str]] = frozenset({"0", "false", "no", "off"})
+_TRUE_VALUES: Final[frozenset[str]] = frozenset({"", "1", "true", "yes", "on"})
+
+
+def _parse_upload_enable(raw: str) -> bool:
+    """Parse PAPERLESS_UPLOAD_ENABLE; unknown values count as enabled."""
+    return raw.strip().lower() not in _FALSE_VALUES
+
+
+def is_known_upload_enable(raw: str) -> bool:
+    """Return whether a PAPERLESS_UPLOAD_ENABLE value is a recognized on/off value."""
+    return raw.strip().lower() in _FALSE_VALUES | _TRUE_VALUES
+
 
 # ==============================================================================
 # MISC CONFIGURATION
@@ -25,9 +50,13 @@ CLAUDE_MAX_TOKENS: Final[int] = 16000
 # PAPERLESS-NGX API CONFIGURATION
 # ==============================================================================
 
-PAPERLESS_UPLOAD_ENABLE: Final[bool] = True
-PAPERLESS_URL: Final[str | None] = os.environ.get("PAPERLESS_URL")
-PAPERLESS_TOKEN: Final[str | None] = os.environ.get("PAPERLESS_API_TOKEN")
+# Set PAPERLESS_UPLOAD_ENABLE=0 (in .env or the environment) to disable the upload.
+# Unknown values are reported by paperless_setup.warn_if_unknown_upload_enable()
+# at startup, not here, so importing config never prints.
+PAPERLESS_UPLOAD_ENABLE_RAW: Final[str] = os.environ.get("PAPERLESS_UPLOAD_ENABLE", "1")
+PAPERLESS_UPLOAD_ENABLE: Final[bool] = _parse_upload_enable(PAPERLESS_UPLOAD_ENABLE_RAW)
+PAPERLESS_URL: Final[str | None] = _env("PAPERLESS_URL")
+PAPERLESS_TOKEN: Final[str | None] = _env("PAPERLESS_API_TOKEN")
 PAPERLESS_TOTAL_ID: Final[int] = 1
 
 # ==============================================================================

@@ -8,6 +8,55 @@ from typing import Any
 import requests
 
 
+def check_paperless_connection(
+    paperless_url: str, token: str, timeout: float = 5
+) -> str | None:
+    """Check that Paperless-ngx is reachable and accepts the API token.
+
+    Return None on success, otherwise a short reason for the failure.
+    /api/profile/ only requires authentication, so this needs no document,
+    UI or admin permissions. A 401 means the token is invalid. The endpoint
+    itself never answers 403, so a 403 comes from something in front of
+    Paperless-ngx, such as a reverse proxy, a WAF or an IP allowlist.
+    /api/profile/ exists since Paperless-ngx 2.1.0; older versions answer
+    404 and are reported as not being Paperless-ngx.
+
+    This does not confirm that the user may add documents
+    (documents.add_document); without it, the upload itself fails with 403.
+    """
+    endpoint: str = f"{paperless_url.rstrip('/')}/api/profile/"
+    headers: dict[str, str] = {"Authorization": f"Token {token}"}
+    try:
+        response: requests.Response = requests.get(
+            endpoint, headers=headers, timeout=timeout
+        )
+    # ConnectTimeout, SSLError and ProxyError are all ConnectionErrors, so
+    # they must be caught before it.
+    except requests.Timeout:
+        return f"no response within {timeout:g} s"
+    except requests.exceptions.SSLError:
+        return "TLS certificate verification failed"
+    except requests.exceptions.ProxyError:
+        return "proxy connection failed"
+    except requests.ConnectionError:
+        return "server not reachable"
+    except requests.RequestException as e:
+        return str(e) or type(e).__name__
+
+    if response.status_code == 401:
+        return "API token rejected"
+    if response.status_code == 403:
+        return "access denied (HTTP 403)"
+    # Paperless-ngx sends X-Api-Version on authenticated API responses.
+    if response.status_code == 404 or (
+        response.ok and "X-Api-Version" not in response.headers
+    ):
+        return "URL does not point to a Paperless-ngx instance"
+    if not response.ok:
+        return f"HTTP {response.status_code}"
+    return None
+
+
 def upload_to_paperless(  # pylint: disable=too-many-arguments,too-many-locals
     pdf_path: str,
     token: str,

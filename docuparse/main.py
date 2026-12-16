@@ -10,12 +10,18 @@ import requests
 from .claude_api import analyze_bill_pdf
 from .config import (
     EXPORT_JSON_PATH,
-    PAPERLESS_TOKEN,
     PAPERLESS_TOTAL_ID,
     PAPERLESS_UPLOAD_ENABLE,
-    PAPERLESS_URL,
 )
-from .paperless_api import upload_to_paperless
+from .paperless_api import check_paperless_connection, upload_to_paperless
+from .paperless_setup import (
+    confirm_continue_without_paperless,
+    get_missing_paperless_vars,
+    get_paperless_credentials,
+    print_paperless_connection_failure,
+    print_paperless_setup_instructions,
+    warn_if_unknown_upload_enable,
+)
 from .ui import select_pdf_files
 from .utils import parse_json_from_markdown
 from .validators import validate_bill_total
@@ -49,19 +55,23 @@ def convert_date_to_iso8601(date_str: str | None) -> str | None:
 
 
 def upload_bills_to_paperless(
-    valid_pdfs: list[str], valid_bills: list[dict[str, Any]]
+    valid_pdfs: list[str],
+    valid_bills: list[dict[str, Any]],
+    credentials: tuple[str, str] | None,
 ) -> tuple[int, int] | None:
     """Upload PDF bills to Paperless-ngx.
 
+    credentials is (url, token) from the startup check, or None to skip.
     Return (success, failed) counts or None if skipped.
     """
     if not valid_bills:
         print("\n⚠ No valid bills. Skipping upload.")
         return None
 
-    if not PAPERLESS_UPLOAD_ENABLE or not (PAPERLESS_TOKEN and PAPERLESS_URL):
-        print("\n⚠ Paperless not configured. Skipping upload.")
+    # The user was already warned at startup; the statistics show "skipped".
+    if credentials is None:
         return None
+    paperless_url, paperless_token = credentials
 
     if len(valid_pdfs) != len(valid_bills):
         print("\n⚠ PDFs and bills lists have different lengths. Skipping upload.")
@@ -80,8 +90,8 @@ def upload_bills_to_paperless(
 
             upload_to_paperless(
                 pdf_path=pdf,
-                token=PAPERLESS_TOKEN,
-                paperless_url=PAPERLESS_URL,
+                token=paperless_token,
+                paperless_url=paperless_url,
                 title=title,
                 created=created_datetime,
                 custom_fields={PAPERLESS_TOTAL_ID: total_price},
@@ -180,9 +190,54 @@ def print_statistics(
             print(f"  ⚠ Upload errors: {upload_failed}")
 
 
+def _ask_continue_without_paperless() -> tuple[bool, None]:
+    """Ask whether to go on without upload; return (continue, no credentials)."""
+    proceed: bool = confirm_continue_without_paperless()
+    if proceed:
+        print()
+    return proceed, None
+
+
+def _paperless_startup_check() -> tuple[bool, tuple[str, str] | None]:
+    """Check the Paperless configuration and connection before any work.
+
+    Return (continue, credentials). credentials is None when the upload is
+    disabled, not configured or the server cannot be used.
+    """
+    if not PAPERLESS_UPLOAD_ENABLE:
+        return True, None
+
+    credentials: tuple[str, str] | None = get_paperless_credentials()
+    if credentials is None:
+        print_paperless_setup_instructions(get_missing_paperless_vars())
+        return _ask_continue_without_paperless()
+
+    print("🔌 Checking Paperless-ngx connection...", end="", flush=True)
+    # The timeout does not cover DNS resolution, so this can take longer;
+    # treat Ctrl+C like declining the prompt instead of printing a traceback.
+    try:
+        reason: str | None = check_paperless_connection(*credentials)
+    except KeyboardInterrupt:
+        print()
+        return False, None
+    if reason is None:
+        print(" OK\n")
+        return True, credentials
+
+    print()
+    print_paperless_connection_failure(reason)
+    return _ask_continue_without_paperless()
+
+
 def main() -> None:
     """Run docuparse."""
     print("=== DOCUPARSE ===\n")
+
+    warn_if_unknown_upload_enable()
+    proceed, credentials = _paperless_startup_check()
+    if not proceed:
+        print("Aborted.")
+        return
 
     pdfs: list[str] | None = select_pdf_files()
     if not pdfs:
@@ -237,7 +292,7 @@ def main() -> None:
 
     save_bills_to_json(valid_bills)
     upload_result: tuple[int, int] | None = upload_bills_to_paperless(
-        valid_pdfs, valid_bills
+        valid_pdfs, valid_bills, credentials
     )
     print_statistics(
         len(valid_bills), skipped_count, len(pdfs), failed_count, upload_result
