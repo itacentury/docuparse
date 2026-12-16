@@ -159,21 +159,34 @@ def test_env_strips_values(
     assert config._env("DOCUPARSE_TEST_VAR") == expected
 
 
-@pytest.mark.parametrize(
-    ("raw", "enabled", "warns"),
-    [
-        ("", True, False),
-        ("1", True, False),
-        (" Yes ", True, False),
-        ("False", False, False),
-        ("OFF", False, False),
-        ("0", False, False),
-        ("disabled", True, True),
-        ("none", True, True),
-    ],
-)
+_UPLOAD_ENABLE_CASES: list[tuple[str, bool, bool]] = [
+    ("", True, False),
+    ("1", True, False),
+    (" Yes ", True, False),
+    ("False", False, False),
+    ("OFF", False, False),
+    ("0", False, False),
+    ("disabled", True, True),
+    ("none", True, True),
+]
+
+
+@pytest.mark.parametrize(("raw", "enabled", "warns"), _UPLOAD_ENABLE_CASES)
 def test_parse_upload_enable(
     capsys: pytest.CaptureFixture[str], raw: str, enabled: bool, warns: bool
 ) -> None:
     assert config._parse_upload_enable(raw) is enabled
+    assert capsys.readouterr().out == ""  # parsing at import time never prints
+
+
+@pytest.mark.parametrize(("raw", "enabled", "warns"), _UPLOAD_ENABLE_CASES)
+def test_warn_if_unknown_upload_enable(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    raw: str,
+    enabled: bool,
+    warns: bool,
+) -> None:
+    monkeypatch.setattr(config, "PAPERLESS_UPLOAD_ENABLE_RAW", raw)
+    paperless_setup.warn_if_unknown_upload_enable()
     assert ("Unknown PAPERLESS_UPLOAD_ENABLE" in capsys.readouterr().out) is warns

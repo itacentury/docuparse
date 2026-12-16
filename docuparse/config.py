@@ -24,11 +24,13 @@ _TRUE_VALUES: Final[frozenset[str]] = frozenset({"", "1", "true", "yes", "on"})
 
 
 def _parse_upload_enable(raw: str) -> bool:
-    """Parse PAPERLESS_UPLOAD_ENABLE; unknown values warn and count as enabled."""
-    value: str = raw.strip().lower()
-    if value not in _FALSE_VALUES | _TRUE_VALUES:
-        print(f"⚠ Unknown PAPERLESS_UPLOAD_ENABLE={raw!r}, treating as enabled.")
-    return value not in _FALSE_VALUES
+    """Parse PAPERLESS_UPLOAD_ENABLE; unknown values count as enabled."""
+    return raw.strip().lower() not in _FALSE_VALUES
+
+
+def is_known_upload_enable(raw: str) -> bool:
+    """Return whether a PAPERLESS_UPLOAD_ENABLE value is a recognized on/off value."""
+    return raw.strip().lower() in _FALSE_VALUES | _TRUE_VALUES
 
 
 # ==============================================================================
@@ -49,9 +51,10 @@ CLAUDE_MAX_TOKENS: Final[int] = 16000
 # ==============================================================================
 
 # Set PAPERLESS_UPLOAD_ENABLE=0 (in .env or the environment) to disable the upload.
-PAPERLESS_UPLOAD_ENABLE: Final[bool] = _parse_upload_enable(
-    os.environ.get("PAPERLESS_UPLOAD_ENABLE", "1")
-)
+# Unknown values are reported by paperless_setup.warn_if_unknown_upload_enable()
+# at startup, not here, so importing config never prints.
+PAPERLESS_UPLOAD_ENABLE_RAW: Final[str] = os.environ.get("PAPERLESS_UPLOAD_ENABLE", "1")
+PAPERLESS_UPLOAD_ENABLE: Final[bool] = _parse_upload_enable(PAPERLESS_UPLOAD_ENABLE_RAW)
 PAPERLESS_URL: Final[str | None] = _env("PAPERLESS_URL")
 PAPERLESS_TOKEN: Final[str | None] = _env("PAPERLESS_API_TOKEN")
 PAPERLESS_TOTAL_ID: Final[int] = 1

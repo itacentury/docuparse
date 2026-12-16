@@ -19,6 +19,7 @@ from .paperless_setup import (
     get_missing_paperless_vars,
     get_paperless_credentials,
     print_paperless_setup_instructions,
+    warn_if_unknown_upload_enable,
 )
 from .ui import select_pdf_files
 from .utils import parse_json_from_markdown
@@ -193,6 +194,7 @@ def main() -> None:
     """Run docuparse."""
     print("=== DOCUPARSE ===\n")
 
+    warn_if_unknown_upload_enable()
     if PAPERLESS_UPLOAD_ENABLE:
         missing: list[str] = get_missing_paperless_vars()
         if missing:

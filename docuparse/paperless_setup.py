@@ -34,6 +34,13 @@ def _invalid_reason(var: str, value: str | None) -> str | None:
     return None
 
 
+def warn_if_unknown_upload_enable() -> None:
+    """Warn if PAPERLESS_UPLOAD_ENABLE has a value that is neither on nor off."""
+    raw: str = config.PAPERLESS_UPLOAD_ENABLE_RAW
+    if not config.is_known_upload_enable(raw):
+        print(f"⚠ Unknown PAPERLESS_UPLOAD_ENABLE={raw!r}, treating as enabled.")
+
+
 def get_missing_paperless_vars() -> list[str]:
     """Return the names of Paperless environment variables that are unset or invalid."""
     return [
