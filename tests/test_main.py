@@ -1,0 +1,75 @@
+"""Tests for how main() uses the Paperless startup check."""
+
+import importlib
+import sys
+import types
+from collections.abc import Callable, Iterator
+
+import pytest
+
+
+@pytest.fixture
+def main_mod(monkeypatch: pytest.MonkeyPatch) -> Iterator[types.ModuleType]:
+    """Import docuparse.main with the GUI and Claude client stubbed out.
+
+    docuparse.ui pulls in PySide6, which needs libEGL on headless systems, and
+    docuparse.claude_api creates an Anthropic client at import time.
+    """
+    ui_stub = types.ModuleType("docuparse.ui")
+    ui_stub.select_pdf_files = lambda: None  # type: ignore[attr-defined]
+    claude_stub = types.ModuleType("docuparse.claude_api")
+    claude_stub.analyze_bill_pdf = lambda _pdf: None  # type: ignore[attr-defined]
+
+    monkeypatch.setitem(sys.modules, "docuparse.ui", ui_stub)
+    monkeypatch.setitem(sys.modules, "docuparse.claude_api", claude_stub)
+    monkeypatch.delitem(sys.modules, "docuparse.main", raising=False)
+    yield importlib.import_module("docuparse.main")
+    sys.modules.pop("docuparse.main", None)
+
+
+def _record_dialog(
+    monkeypatch: pytest.MonkeyPatch, main_mod: types.ModuleType
+) -> list[bool]:
+    called: list[bool] = []
+
+    def fake_select() -> None:
+        called.append(True)
+
+    monkeypatch.setattr(main_mod, "select_pdf_files", fake_select)
+    return called
+
+
+def _fail(*_args: object) -> bool:
+    raise AssertionError("prompt must not be shown")
+
+
+@pytest.mark.parametrize(
+    ("enabled", "missing", "confirm", "dialog_opened"),
+    [
+        (True, ["PAPERLESS_URL"], lambda: False, False),
+        (True, ["PAPERLESS_URL"], lambda: True, True),
+        (False, ["PAPERLESS_URL"], _fail, True),
+        (True, [], _fail, True),
+    ],
+    ids=["declined", "accepted", "upload-disabled", "configured"],
+)
+def test_main_startup_check(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    main_mod: types.ModuleType,
+    enabled: bool,
+    missing: list[str],
+    confirm: Callable[[], bool],
+    dialog_opened: bool,
+) -> None:
+    called = _record_dialog(monkeypatch, main_mod)
+    monkeypatch.setattr(main_mod, "PAPERLESS_UPLOAD_ENABLE", enabled)
+    monkeypatch.setattr(main_mod, "get_missing_paperless_vars", lambda: missing)
+    monkeypatch.setattr(main_mod, "confirm_continue_without_paperless", confirm)
+
+    main_mod.main()
+
+    assert called == ([True] if dialog_opened else [])
+    out = capsys.readouterr().out
+    assert ("Aborted." in out) is not dialog_opened
+    assert ("Paperless-ngx is not configured" in out) is (enabled and bool(missing))

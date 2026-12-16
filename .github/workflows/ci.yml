@@ -26,13 +26,13 @@ jobs:
         run: uv sync
 
       - name: Ruff lint
-        run: uv run ruff check docuparse/
+        run: uv run ruff check docuparse/ tests/
 
       - name: Ruff format check
-        run: uv run ruff format --check docuparse/
+        run: uv run ruff format --check docuparse/ tests/
 
       - name: Mypy
-        run: uv run mypy docuparse/
+        run: uv run mypy docuparse/ tests/
 
       - name: Pytest
         run: |
